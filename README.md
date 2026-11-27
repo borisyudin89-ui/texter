@@ -5,8 +5,8 @@
 Скачать:
 
 - [Windows](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-Setup-Windows-x64.exe)
-- [Mac Intel](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-macOS-Intel.dmg)
-- [Mac Apple Silicon](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-macOS-AppleSilicon.dmg)
+- [Mac Intel](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-macOS-Intel.pkg)
+- [Mac Apple Silicon](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-macOS-AppleSilicon.pkg)
 
 Windows, Mac Intel и Mac Apple Silicon. Установщики собирает GitHub Actions.
 
@@ -44,9 +44,9 @@ python -m venv .venv
 ## Установщики
 
 - Windows: `packaging/build_windows.ps1` → `dist/TEXTER-Studio-Pro-Setup-Windows-x64.exe` (нужен [Inno Setup 6](https://jrsoftware.org/isdl.php)).
-- Mac, на самом Mac: поставьте зависимости, затем `python packaging/make_icon.py`, `bash packaging/macos/make_icns.sh`, `python -m PyInstaller packaging/texter.spec --noconfirm`, `bash packaging/macos/make_dmg.sh`. Получится `TEXTER-Studio-Pro-macOS-Intel.dmg` или `TEXTER-Studio-Pro-macOS-AppleSilicon.dmg`.
-- Все три сразу: отправьте тег `v1.0.0` — к релизу приложатся установщики.
+- Mac, на самом Mac: поставьте зависимости, затем `python packaging/make_icon.py`, `bash packaging/macos/make_icns.sh`, `python -m PyInstaller packaging/texter.spec --noconfirm`, `bash packaging/macos/make_pkg.sh intel` или `bash packaging/macos/make_pkg.sh apple-silicon`. Получится файл `.pkg`: его открывают, и программа ставится в папку «Программы».
+- Все три сразу: отправьте тег вида `v1.0.1` — к релизу приложатся установщики.
 
-Сборки не подписаны. Windows может показать предупреждение SmartScreen, Mac — что разработчик не опознан. На Mac первый запуск: правый клик по TEXTER Studio Pro → Open.
+Сборки не подписаны. Windows может показать предупреждение SmartScreen. На Mac, если система не открывает установщик, нажмите по файлу `.pkg` правой кнопкой и выберите «Открыть». Установщик кладёт TEXTER Studio Pro в папку «Программы».
 
 Журнал, если распознавание сорвалось: `%APPDATA%\Texter\texter.log` на Windows и `~/Library/Application Support/Texter/texter.log` на Mac.

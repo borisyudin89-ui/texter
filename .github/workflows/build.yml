@@ -65,11 +65,11 @@ jobs:
           python packaging/make_icon.py
           bash packaging/macos/make_icns.sh
           python -m PyInstaller packaging/texter.spec --noconfirm
-          bash packaging/macos/make_dmg.sh "${{ matrix.arch }}"
+          bash packaging/macos/make_pkg.sh "${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
           name: TEXTER-Studio-Pro-macOS-${{ matrix.label }}
-          path: dist/TEXTER-Studio-Pro-macOS-*.dmg
+          path: dist/TEXTER-Studio-Pro-macOS-*.pkg
           if-no-files-found: error
 
   release:
