@@ -104,7 +104,7 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "TEXTER Studio Pro",
             "CFBundleDisplayName": "TEXTER Studio Pro",
-            "CFBundleShortVersionString": "1.0.1",
+            "CFBundleShortVersionString": "1.0.2",
             "NSHighResolutionCapable": True,
         },
     )
