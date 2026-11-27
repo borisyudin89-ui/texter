@@ -9,6 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8", errors="replace")
 
 from texter.model_dat import ARCHIVE_FILES, DAT_NAME, MIN_WEIGHTS  # noqa: E402
 
@@ -23,6 +26,9 @@ def _snapshot_dirs() -> list[Path]:
         ROOT / "build" / "hf-models",
     ]
     found: list[Path] = []
+    plain = ROOT / "build" / "hf-plain" / "medium"
+    if plain.is_dir():
+        found.append(plain)
     for cache in caches:
         root = cache / "models--Systran--faster-whisper-medium" / "snapshots"
         if not root.is_dir():
@@ -58,11 +64,11 @@ def _complete(files: dict[str, Path]) -> bool:
 def _download() -> None:
     import huggingface_hub
 
-    cache = ROOT / "build" / "hf-models"
-    cache.mkdir(parents=True, exist_ok=True)
+    dest = ROOT / "build" / "hf-plain" / "medium"
+    dest.mkdir(parents=True, exist_ok=True)
     huggingface_hub.snapshot_download(
         REPO,
-        cache_dir=str(cache),
+        local_dir=str(dest),
         allow_patterns=list(ARCHIVE_FILES),
     )
 

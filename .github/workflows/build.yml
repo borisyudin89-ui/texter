@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+  HF_HUB_DISABLE_PROGRESS_BARS: "1"
+
 jobs:
   windows:
     name: Windows x64
@@ -20,6 +25,7 @@ jobs:
           python-version: "3.11"
       - name: Install and build
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false
           python -m pip install -r requirements.txt -r requirements-build.txt
           python packaging/pack_model.py
           python packaging/make_icon.py
