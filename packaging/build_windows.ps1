@@ -17,8 +17,8 @@ $Candidates = @(
 )
 $Iscc = $Candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $Iscc) {
-    throw "Установите Inno Setup 6, чтобы получить Texter-Setup-Windows-x64.exe. Папка приложения уже лежит в dist\Texter."
+    throw "Установите Inno Setup 6, чтобы получить TEXTER-Studio-Pro-Setup-Windows-x64.exe. Папка приложения уже лежит в dist\Texter."
 }
 
 & $Iscc "packaging\windows\texter.iss"
-Write-Host "Готово: dist\Texter-Setup-Windows-x64.exe"
+Write-Host "Готово: dist\TEXTER-Studio-Pro-Setup-Windows-x64.exe"

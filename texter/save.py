@@ -1,9 +1,4 @@
-"""Decide what to write and put it next to the source audio.
-
-The destination folder is always the audio file's parent. The default name
-is the audio stem plus the chosen extension. An existing file is never
-replaced until the user confirms it.
-"""
+"""Write the current editor text to a path the user chose in Save As."""
 
 from __future__ import annotations
 
@@ -12,7 +7,6 @@ import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from texter.formatting import Segment, format_srt
 
@@ -23,24 +17,10 @@ _SRT_ARROW = re.compile(
     r"\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,.]\d{3}"
 )
 
-Ask = Callable[[str, str, list[tuple[str, str]]], str | None]
-
-SRT_TITLE = "Как сохранить SRT"
-SRT_MESSAGE = (
-    "Текст в поле изменён и не похож на субтитры.\n"
-    "Сохранить отредактированный текст как есть или исходные субтитры?"
-)
-SRT_OPTIONS = [
-    ("Отредактированный текст", "edited"),
-    ("Исходные субтитры", "original"),
-    ("Отмена", "cancel"),
-]
-
 
 @dataclass
 class SaveDecision:
     body: str | None = None
-    ask_edited_srt: bool = False
     empty: bool = False
 
 
@@ -68,16 +48,6 @@ def destination(audio_path: Path, fmt: str) -> Path:
     return audio_path.parent / f"{audio_path.stem}{extension}"
 
 
-def copy_path(path: Path) -> Path:
-    """First free sibling: name-2.ext, then name-3.ext, and so on."""
-    number = 2
-    while True:
-        candidate = path.with_name(f"{path.stem}-{number}{path.suffix}")
-        if not candidate.exists():
-            return candidate
-        number += 1
-
-
 def decide_body(
     fmt: str,
     field_text: str,
@@ -86,9 +56,8 @@ def decide_body(
 ) -> SaveDecision:
     """Choose the file body from the current editor contents.
 
-    TXT and MD are the editor text. SRT is the editor text when it already
-    looks like subtitles. Plain recognition text becomes SRT from the
-    original segments. If the user edited that plain text, the caller asks.
+    TXT and MD are the editor text. Untouched recognition saved as SRT
+    becomes subtitles. Edited text is written exactly as it stands in the field.
     """
     field = (field_text or "").replace("\r\n", "\n")
     if fmt not in FORMATS:
@@ -102,7 +71,9 @@ def decide_body(
         if not subtitles.strip():
             return SaveDecision(empty=True)
         return SaveDecision(body=subtitles)
-    return SaveDecision(ask_edited_srt=True)
+    if not field.strip():
+        return SaveDecision(empty=True)
+    return SaveDecision(body=field)
 
 
 def write_text_file(path: Path, body: str) -> None:
@@ -127,47 +98,17 @@ def write_text_file(path: Path, body: str) -> None:
 
 
 def perform_save(
-    audio_path: Path,
-    fmt: str,
+    path: Path,
     field_text: str,
     generated_text: str,
     segments: list[Segment],
-    ask: Ask,
 ) -> SaveResult:
+    fmt = path.suffix.lower().lstrip(".")
+    if fmt not in FORMATS:
+        fmt = DEFAULT_FORMAT
+        path = path.with_suffix(f".{fmt}")
     decision = decide_body(fmt, field_text, generated_text, segments)
-    if decision.empty:
+    if decision.empty or not decision.body:
         return SaveResult(empty=True)
-
-    body = decision.body
-    if decision.ask_edited_srt:
-        choice = ask(SRT_TITLE, SRT_MESSAGE, SRT_OPTIONS)
-        if choice in (None, "cancel"):
-            return SaveResult(cancelled=True)
-        if choice == "original":
-            body = format_srt(segments)
-        else:
-            body = (field_text or "").replace("\r\n", "\n")
-        if not (body or "").strip():
-            return SaveResult(empty=True)
-
-    target = destination(audio_path, fmt if fmt in FORMATS else DEFAULT_FORMAT)
-    if target.exists():
-        duplicate = copy_path(target)
-        message = (
-            f"В папке аудио уже есть файл {target.name}.\n"
-            f"{target.parent}\n"
-            f"Заменить его или сохранить копию {duplicate.name}?"
-        )
-        options = [
-            ("Заменить", "overwrite"),
-            ("Сохранить копию", "copy"),
-            ("Отмена", "cancel"),
-        ]
-        choice = ask("Файл уже есть", message, options)
-        if choice in (None, "cancel"):
-            return SaveResult(cancelled=True)
-        if choice == "copy":
-            target = duplicate
-
-    write_text_file(target, body or "")
-    return SaveResult(path=target)
+    write_text_file(path, decision.body)
+    return SaveResult(path=path)

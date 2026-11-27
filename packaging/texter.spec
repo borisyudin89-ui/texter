@@ -93,13 +93,13 @@ coll = COLLECT(
 if sys.platform == "darwin":
     app = BUNDLE(
         coll,
-        name="Texter.app",
+        name="TEXTER Studio Pro.app",
         icon=str(icon) if icon.exists() else None,
         bundle_identifier="ru.borisyudin.texter",
         info_plist={
-            "CFBundleName": "Texter",
-            "CFBundleDisplayName": "Texter",
-            "CFBundleShortVersionString": "0.1.0",
+            "CFBundleName": "TEXTER Studio Pro",
+            "CFBundleDisplayName": "TEXTER Studio Pro",
+            "CFBundleShortVersionString": "1.0.0",
             "NSHighResolutionCapable": True,
         },
     )

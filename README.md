@@ -1,6 +1,12 @@
-# Texter
+# TEXTER Studio Pro
 
 Программа для компьютера: перетаскиваете аудио или видео любого формата, она пишет текст. Распознавание идёт на этой машине, запись никуда не отправляется. Основной язык — русский, английский тоже работает.
+
+Скачать:
+
+- [Windows](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-Setup-Windows-x64.exe)
+- [Mac Intel](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-macOS-Intel.dmg)
+- [Mac Apple Silicon](https://github.com/borisyudin89-ui/texter/releases/latest/download/TEXTER-Studio-Pro-macOS-AppleSilicon.dmg)
 
 Windows, Mac Intel и Mac Apple Silicon. Установщики собирает GitHub Actions.
 
@@ -8,17 +14,14 @@ Windows, Mac Intel и Mac Apple Silicon. Установщики собирает
 
 1. Перетащите файл в окно или нажмите на область и выберите его. Подойдут MP3, WAV, M4A, FLAC, OGG, AAC, WMA, MP4 и другие форматы, которые читает FFmpeg.
 2. Язык по умолчанию определяется сам. Можно зафиксировать «Русский» или «English».
-3. Нажмите «Распознать». При первом запуске выбранная модель скачивается (для «Точно» это около 1,5 ГБ) в папку данных Texter. Дальше интернет не нужен.
+3. Модель начинает загружаться сразу при открытии окна. Когда внизу написано, что она готова, нажмите «Распознать». При первом запуске модель скачивается (для «Точно» это около 1,5 ГБ). Дальше интернет не нужен.
 4. Текст появляется в большом поле. Его можно править.
 5. **Копировать всё** кладёт весь текст поля в буфер обмена.
-6. **Сохранить как** пишет файл **в ту же папку, где лежит аудио**. Имя — как у аудио, расширение зависит от формата. Папку выбрать нельзя. Если такой файл уже есть, программа спрашивает: заменить или сохранить копию `имя-2`.
+6. **Сохранить как** открывает окно, где можно вписать имя файла и выбрать формат: TXT, SRT или MD. Окно сразу открывается в папке исходного аудио, имя можно поменять.
 
-Формат по умолчанию — TXT (UTF-8). Ещё есть MD и SRT.
+В файл попадает текущий текст поля. Если сохранить нетронутый текст как SRT, программа соберёт субтитры сама.
 
-- TXT и MD — в файл попадает текущий текст поля, уже с вашими правками.
-- SRT: если поле не трогали, субтитры собираются из таймкодов распознавания. Если текст уже правили и это не похоже на субтитры, программа спрашивает, сохранить правку как есть или исходные субтитры.
-
-Модель «Точно» — нормальный выбор для русского. «Быстро» легче и слабее. «Максимум» точнее и медленнее.
+Модель «Точно» — нормальный выбор для русского. «Быстро» заметно быстрее и слабее на длинной речи. «Максимум» точнее и медленнее.
 
 ## Запуск из исходников
 
@@ -40,10 +43,10 @@ python -m venv .venv
 
 ## Установщики
 
-- Windows: `packaging/build_windows.ps1` → `dist/Texter-Setup-Windows-x64.exe` (нужен [Inno Setup 6](https://jrsoftware.org/isdl.php)).
-- Mac, на самом Mac: поставьте зависимости, затем `python packaging/make_icon.py`, `bash packaging/macos/make_icns.sh`, `python -m PyInstaller packaging/texter.spec --noconfirm`, `bash packaging/macos/make_dmg.sh`. Получится `Texter-macOS-Intel.dmg` или `Texter-macOS-AppleSilicon.dmg`.
-- Все три сразу: в репозитории Actions → Build installers → Run workflow. Либо отправьте тег `v0.1.0` — к релизу приложатся установщики.
+- Windows: `packaging/build_windows.ps1` → `dist/TEXTER-Studio-Pro-Setup-Windows-x64.exe` (нужен [Inno Setup 6](https://jrsoftware.org/isdl.php)).
+- Mac, на самом Mac: поставьте зависимости, затем `python packaging/make_icon.py`, `bash packaging/macos/make_icns.sh`, `python -m PyInstaller packaging/texter.spec --noconfirm`, `bash packaging/macos/make_dmg.sh`. Получится `TEXTER-Studio-Pro-macOS-Intel.dmg` или `TEXTER-Studio-Pro-macOS-AppleSilicon.dmg`.
+- Все три сразу: отправьте тег `v1.0.0` — к релизу приложатся установщики.
 
-Сборки не подписаны. Windows может показать предупреждение SmartScreen, Mac — что разработчик не опознан. На Mac первый запуск: правый клик по Texter → Open.
+Сборки не подписаны. Windows может показать предупреждение SmartScreen, Mac — что разработчик не опознан. На Mac первый запуск: правый клик по TEXTER Studio Pro → Open.
 
 Журнал, если распознавание сорвалось: `%APPDATA%\Texter\texter.log` на Windows и `~/Library/Application Support/Texter/texter.log` на Mac.

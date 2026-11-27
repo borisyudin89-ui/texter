@@ -1,71 +1,109 @@
-"""Draw the Texter icon as PNG and ICO. macOS builds an ICNS from the PNG."""
+"""Build the approved shortcut icon: the same quill on a convex rounded square."""
 
 from __future__ import annotations
 
+from collections import deque
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-SIZE = 1024
+QUILL = ASSETS / "logos" / "texter-logo-quill.png"
+SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
+PLATE = np.array([71.0, 72.0, 74.0], dtype=np.float32)
 
 
-def _font(size: int) -> ImageFont.ImageFont:
-    candidates = [
-        Path(r"C:\Windows\Fonts\segoeuib.ttf"),
-        Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
-        Path("/System/Library/Fonts/SFNS.ttf"),
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
-    ]
-    for path in candidates:
-        if path.exists():
-            return ImageFont.truetype(str(path), size)
-    return ImageFont.load_default()
-
-
-def draw(size: int) -> Image.Image:
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    margin = int(size * 0.06)
-    radius = int(size * 0.22)
-    draw.rounded_rectangle(
-        (margin, margin, size - margin, size - margin),
-        radius=radius,
-        fill=(22, 24, 29, 255),
+def write_ico(image: Image.Image, path: Path) -> None:
+    frames = [image.resize((size, size), Image.Resampling.LANCZOS) for size in SIZES]
+    frames[-1].save(
+        path,
+        format="ICO",
+        sizes=[(size, size) for size in SIZES],
+        append_images=frames[:-1],
     )
-    accent = (76, 141, 255, 255)
-    mid = int(size * 0.62)
-    bar_w = max(8, int(size * 0.035))
-    gap = int(size * 0.055)
-    heights = (0.16, 0.34, 0.22, 0.40, 0.18)
-    count = len(heights)
-    total = count * bar_w + (count - 1) * gap
-    start = (size - total) // 2
-    for index, ratio in enumerate(heights):
-        height = int(size * ratio)
-        x = start + index * (bar_w + gap)
-        y = mid - height // 2
-        draw.rounded_rectangle((x, y, x + bar_w, y + height), radius=bar_w // 2, fill=accent)
-    font = _font(int(size * 0.34))
-    letter = "T"
-    box = draw.textbbox((0, 0), letter, font=font)
-    text_w = box[2] - box[0]
-    draw.text(
-        ((size - text_w) / 2 - box[0], int(size * 0.18) - box[1]),
-        letter,
-        font=font,
-        fill=(244, 246, 248, 255),
-    )
-    return image
+
+
+def _quill_layer(source: Image.Image) -> Image.Image:
+    """Lift the quill off the flat plate. The drawing itself is not redrawn."""
+    src = np.array(source.convert("RGBA"))
+    height, width = src.shape[:2]
+    rgb = src[:, :, :3].astype(np.float32)
+    alpha = src[:, :, 3]
+    dist = np.sqrt(((rgb - PLATE) ** 2).sum(axis=2))
+    plate = (alpha < 16) | (dist < 26)
+
+    background = np.zeros((height, width), dtype=bool)
+    pending = deque()
+    for x in range(width):
+        pending.append((x, 0))
+        pending.append((x, height - 1))
+    for y in range(height):
+        pending.append((0, y))
+        pending.append((width - 1, y))
+    while pending:
+        x, y = pending.popleft()
+        if x < 0 or y < 0 or x >= width or y >= height or background[y, x] or not plate[y, x]:
+            continue
+        background[y, x] = True
+        pending.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+
+    blend = np.clip((dist - 26.0) / 46.0, 0.0, 1.0)
+    touches = np.zeros_like(background)
+    touches[1:] |= background[:-1]
+    touches[:-1] |= background[1:]
+    touches[:, 1:] |= background[:, :-1]
+    touches[:, :-1] |= background[:, 1:]
+    fringe = (~background) & touches & (blend < 0.999)
+    restored = rgb.copy()
+    restored[fringe] = np.clip(PLATE + (rgb - PLATE) / np.maximum(blend, 0.12)[:, :, None], 0, 255)[fringe]
+    out_alpha = np.where(background, 0, 255).astype(np.uint8)
+    out_alpha[fringe] = (blend[fringe] * alpha[fringe]).astype(np.uint8)
+    return Image.fromarray(np.dstack([restored.astype(np.uint8), out_alpha]), "RGBA")
+
+
+def _convex_plate(size: int = 1024) -> Image.Image:
+    """Apple-style squircle: lighter toward the top, darker at the rim."""
+    ys, xs = np.mgrid[0:size, 0:size].astype(np.float32)
+    nx = (xs + 0.5) / size * 2 - 1
+    ny = (ys + 0.5) / size * 2 - 1
+    power = 4.6
+    field = np.abs(nx) ** power + np.abs(ny) ** power
+    mask = np.clip((1.0 - field + 0.05) / 0.10, 0, 1)
+    radius = np.clip(field, 0, 1.2) ** (1 / power)
+    upward = np.clip(0.62 - ny * 0.72, 0, 1)
+    bulge = np.clip(1 - radius * 0.98, 0, 1) ** 1.15
+    shade = 0.18 + 0.46 * upward + 0.55 * bulge * (0.25 + 0.75 * upward)
+    body = np.array([118.0, 124.0, 132.0]) * shade[:, :, None]
+    sheen = np.exp(-((nx / 0.78) ** 2 + ((ny + 0.46) / 0.42) ** 2))
+    body += (sheen ** 1.15)[:, :, None] * 34
+    image = np.zeros((size, size, 4), dtype=np.float32)
+    image[:, :, :3] = np.clip(body, 0, 255)
+    image[:, :, 3] = mask * 255
+    rim = (1 - mask) * np.clip(0.75 - ny, 0, 1) * (mask > 0.15)
+    image[:, :, :3] += rim[:, :, None] * 34
+    return Image.fromarray(np.clip(image, 0, 255).astype(np.uint8), "RGBA")
+
+
+def build_icon() -> Image.Image:
+    plate = _convex_plate()
+    mask = np.array(plate)[:, :, 3].astype(np.float32) / 255.0
+    plate.alpha_composite(_quill_layer(Image.open(QUILL)))
+    pixels = np.array(plate).astype(np.float32)
+    pixels[:, :, 3] *= mask
+    return Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8), "RGBA")
 
 
 def main() -> None:
-    ASSETS.mkdir(parents=True, exist_ok=True)
-    image = draw(SIZE)
+    image = build_icon()
     image.save(ASSETS / "icon.png")
-    sizes = [16, 24, 32, 48, 64, 128, 256]
-    image.save(ASSETS / "icon.ico", sizes=[(size, size) for size in sizes])
+    for path in (
+        ASSETS / "icon.ico",
+        ASSETS / "Texter.ico",
+        ASSETS / "logos" / "texter-quill.ico",
+    ):
+        write_ico(image, path)
 
 
 if __name__ == "__main__":

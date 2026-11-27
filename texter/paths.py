@@ -15,9 +15,8 @@ log = logging.getLogger("texter")
 DEFAULT_SETTINGS = {
     "language": "auto",
     "model": "medium",
-    "vad": True,
-    "timestamps": False,
     "format": "txt",
+    "pace": 3.0,
 }
 
 

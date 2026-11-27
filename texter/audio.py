@@ -7,9 +7,11 @@ import shutil
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 _DURATION = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
+_OUT_TIME = re.compile(r"out_time=(\d+):(\d+):(\d+(?:\.\d+)?)")
 
 
 class AudioError(Exception):
@@ -107,38 +109,97 @@ def probe_duration(path: Path) -> float | None:
     return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
 
 
-def convert_to_wav(source: Path, dest: Path, cancel: threading.Event) -> None:
+def _seconds(match: re.Match[str]) -> float:
+    hours, minutes, seconds = match.groups()
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+def convert_to_wav(
+    source: Path,
+    dest: Path,
+    cancel: threading.Event,
+    on_progress: Callable[[float], None] | None = None,
+) -> None:
+    duration = probe_duration(source)
     errors: list[str] = []
     for exe in ffmpeg_candidates():
         if dest.exists():
             dest.unlink()
         try:
-            _run(
-                exe,
-                [
-                    "-hide_banner",
-                    "-loglevel",
-                    "error",
-                    "-y",
-                    "-i",
-                    str(source),
-                    "-vn",
-                    "-ac",
-                    "1",
-                    "-ar",
-                    "16000",
-                    "-c:a",
-                    "pcm_s16le",
-                    str(dest),
-                ],
-                cancel,
-            )
+            _convert_with(exe, source, dest, cancel, on_progress, duration)
         except ConversionCancelled:
             raise
         except AudioError as exc:
             errors.append(str(exc))
             continue
         if dest.exists() and dest.stat().st_size > 44:
+            if on_progress is not None:
+                on_progress(1.0)
             return
         errors.append("В файле нет звуковой дорожки.")
     raise AudioError(errors[-1] if errors else "Не получилось конвертировать файл.")
+
+
+def _convert_with(
+    exe: str,
+    source: Path,
+    dest: Path,
+    cancel: threading.Event,
+    on_progress: Callable[[float], None] | None,
+    duration: float | None,
+) -> None:
+    process = subprocess.Popen(
+        [
+            exe,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-nostats",
+            "-y",
+            "-threads",
+            "0",
+            "-i",
+            str(source),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            "-c:a",
+            "pcm_s16le",
+            "-progress",
+            "pipe:1",
+            str(dest),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    errors: list[bytes] = []
+
+    def _read_errors() -> None:
+        assert process.stderr is not None
+        errors.append(process.stderr.read())
+
+    reader = threading.Thread(target=_read_errors, daemon=True)
+    reader.start()
+    assert process.stdout is not None
+    try:
+        for raw in process.stdout:
+            if cancel.is_set():
+                process.terminate()
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                raise ConversionCancelled()
+            if on_progress is None or not duration:
+                continue
+            match = _OUT_TIME.search(raw.decode("utf-8", "replace"))
+            if match:
+                on_progress(min(0.99, _seconds(match) / duration))
+    finally:
+        process.wait(timeout=10)
+        reader.join(timeout=5)
+    text = b"".join(errors).decode("utf-8", "replace")
+    if process.returncode not in (0, None):
+        raise AudioError(_ffmpeg_message(text))

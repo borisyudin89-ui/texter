@@ -1,3 +1,4 @@
-"""Texter — local speech-to-text for Russian and English."""
+"""TEXTER Studio Pro — local speech-to-text for Russian and English."""
 
-__version__ = "0.1.0"
+APP_NAME = "TEXTER Studio Pro"
+__version__ = "1.0.0"

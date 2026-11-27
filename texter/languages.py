@@ -8,7 +8,7 @@ or ("uk", "Українська"). "auto" detects the language from the recordin
 from __future__ import annotations
 
 LANGUAGES: list[tuple[str, str]] = [
-    ("auto", "Авто — русский и английский"),
+    ("auto", "Авто"),
     ("ru", "Русский"),
     ("en", "English"),
 ]

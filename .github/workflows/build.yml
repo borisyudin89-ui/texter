@@ -30,8 +30,8 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows\texter.iss
       - uses: actions/upload-artifact@v4
         with:
-          name: Texter-Windows-x64
-          path: dist/Texter-Setup-Windows-x64.exe
+          name: TEXTER-Studio-Pro-Windows-x64
+          path: dist/TEXTER-Studio-Pro-Setup-Windows-x64.exe
           if-no-files-found: error
 
   macos:
@@ -65,8 +65,8 @@ jobs:
           bash packaging/macos/make_dmg.sh "${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: Texter-macOS-${{ matrix.label }}
-          path: dist/Texter-macOS-*.dmg
+          name: TEXTER-Studio-Pro-macOS-${{ matrix.label }}
+          path: dist/TEXTER-Studio-Pro-macOS-*.dmg
           if-no-files-found: error
 
   release:

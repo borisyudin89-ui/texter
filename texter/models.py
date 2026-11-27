@@ -11,9 +11,16 @@ MODELS: list[tuple[str, str, str]] = [
 
 DEFAULT_MODEL = "medium"
 
+# Approximate download size, shown while the file is fetched.
+MODEL_DOWNLOAD_SIZE = {
+    "small": "около 0,5 ГБ",
+    "medium": "около 1,5 ГБ",
+    "large-v3": "около 3 ГБ",
+}
+
 
 def model_menu_label(model_id: str, label: str, hint: str) -> str:
-    return f"{label} — {hint}"
+    return label
 
 
 def model_choices() -> list[str]:
@@ -39,3 +46,7 @@ def model_short_label(model_id: str) -> str:
         if item_id == model_id:
             return label
     return model_id
+
+
+def model_download_size(model_id: str) -> str:
+    return MODEL_DOWNLOAD_SIZE.get(model_id, "")

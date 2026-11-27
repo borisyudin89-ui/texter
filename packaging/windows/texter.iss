@@ -1,17 +1,17 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "1.0.0"
 #endif
 
 [Setup]
 AppId={{A7E3C1D4-5B18-4F0A-9C62-8E4D2F6A1B70}
-AppName=Texter
+AppName=TEXTER Studio Pro
 AppVersion={#MyAppVersion}
 AppPublisher=borisyudin89-ui
-DefaultDirName={localappdata}\Programs\Texter
-DefaultGroupName=Texter
+DefaultDirName={localappdata}\Programs\TEXTER Studio Pro
+DefaultGroupName=TEXTER Studio Pro
 DisableProgramGroupPage=yes
 OutputDir=..\..\dist
-OutputBaseFilename=Texter-Setup-Windows-x64
+OutputBaseFilename=TEXTER-Studio-Pro-Setup-Windows-x64
 SetupIconFile=..\..\assets\icon.ico
 UninstallDisplayIcon={app}\Texter.exe
 Compression=lzma2
@@ -33,8 +33,8 @@ Name: "desktopicon"; Description: "Создать значок на рабоче
 Source: "..\..\dist\Texter\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Texter"; Filename: "{app}\Texter.exe"
-Name: "{userdesktop}\Texter"; Filename: "{app}\Texter.exe"; Tasks: desktopicon
+Name: "{group}\TEXTER Studio Pro"; Filename: "{app}\Texter.exe"
+Name: "{userdesktop}\TEXTER Studio Pro"; Filename: "{app}\Texter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Texter.exe"; Description: "Запустить Texter"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Texter.exe"; Description: "Запустить TEXTER Studio Pro"; Flags: nowait postinstall skipifsilent
