@@ -44,6 +44,11 @@ for package in (
     binaries += package_binaries
     hiddenimports += package_hidden
 
+model_dat = root / "build" / "medium.dat"
+if not model_dat.is_file() or model_dat.stat().st_size < 1_500_000_000:
+    raise SystemExit("Нет build/medium.dat. Сначала запустите python packaging/pack_model.py")
+datas.append((str(model_dat), "."))
+
 assets = root / "assets"
 if assets.exists():
     for asset in assets.iterdir():

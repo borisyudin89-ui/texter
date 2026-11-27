@@ -14,6 +14,8 @@ from typing import Callable
 
 from texter.audio import AudioError
 from texter.formatting import Segment
+from texter.model_dat import materialize_default_model
+from texter.models import DEFAULT_MODEL
 from texter.paths import models_dir
 
 log = logging.getLogger("texter")
@@ -419,6 +421,8 @@ class Transcriber:
         from faster_whisper import BatchedInferencePipeline, WhisperModel
 
         path = _local_model(model_name)
+        if path is None and model_name == DEFAULT_MODEL:
+            path = materialize_default_model(on_status)
         if path is None:
             if on_status is not None:
                 on_status(downloading_status(model_name))

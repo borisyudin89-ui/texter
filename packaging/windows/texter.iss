@@ -30,7 +30,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Создать значок на рабочем столе"; GroupDescription: "Дополнительно:"; Flags: checkedonce
 
 [Files]
-Source: "..\..\dist\Texter\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\dist\Texter\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "medium.dat"
+Source: "..\..\dist\Texter\_internal\medium.dat"; DestDir: "{app}\_internal"; Flags: ignoreversion nocompression
 
 [Icons]
 Name: "{group}\TEXTER Studio Pro"; Filename: "{app}\Texter.exe"
