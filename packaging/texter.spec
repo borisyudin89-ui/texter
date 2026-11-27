@@ -22,6 +22,7 @@ hiddenimports = [
     "texter.paths",
     "texter.languages",
     "texter.models",
+    "texter.macos_launch",
 ]
 
 for package in (
@@ -63,7 +64,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=[],
+    runtime_hooks=[str(root / "packaging" / "rthook_macos_tk.py")],
     excludes=[],
     noarchive=False,
 )
@@ -104,7 +105,8 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "TEXTER Studio Pro",
             "CFBundleDisplayName": "TEXTER Studio Pro",
-            "CFBundleShortVersionString": "1.0.2",
+            "CFBundleShortVersionString": "1.0.3",
+            "CFBundleVersion": "1.0.3",
             "NSHighResolutionCapable": True,
         },
     )

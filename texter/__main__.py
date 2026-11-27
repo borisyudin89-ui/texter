@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import multiprocessing
 
+from texter.macos_launch import detach_null_stdin
+
+detach_null_stdin()
+
 from texter.paths import setup_logging
 from texter.ui import run
 
