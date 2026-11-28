@@ -10,6 +10,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from texter.windows_launch import hidden_popen_kwargs
+
 _DURATION = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
 _OUT_TIME = re.compile(r"out_time=(\d+):(\d+):(\d+(?:\.\d+)?)")
 
@@ -53,6 +55,7 @@ def _run(
         [exe, *args],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
+        **hidden_popen_kwargs(),
     )
     chunks: list[bytes] = []
 
@@ -94,6 +97,37 @@ def _ffmpeg_message(stderr: str) -> str:
     if tail:
         return f"Не получилось конвертировать файл. {tail}"
     return "Не получилось конвертировать файл."
+
+
+def speech_samples(path: Path):
+    """Read the WAV we just wrote as 16 kHz mono samples.
+
+    Recognition then skips the extra audio library. That library's open()
+    on the Mac build rejects the argument the recognizer always passes.
+    """
+    import numpy as np
+    import wave
+
+    with wave.open(str(path), "rb") as handle:
+        channels = handle.getnchannels()
+        width = handle.getsampwidth()
+        rate = handle.getframerate()
+        frames = handle.readframes(handle.getnframes())
+    if width != 2 or channels < 1 or rate <= 0:
+        raise AudioError("Не получилось прочитать этот файл. Попробуйте другой формат.")
+    audio = np.frombuffer(frames, dtype="<i2").astype(np.float32)
+    if channels > 1:
+        usable = audio.size - (audio.size % channels)
+        audio = audio[:usable].reshape(-1, channels).mean(axis=1)
+    audio /= 32768.0
+    if rate != 16000 and audio.size:
+        target = max(1, int(round(audio.size * 16000 / rate)))
+        audio = np.interp(
+            np.linspace(0, audio.size, target, endpoint=False),
+            np.arange(audio.size),
+            audio,
+        ).astype(np.float32)
+    return np.ascontiguousarray(audio)
 
 
 def probe_duration(path: Path) -> float | None:
@@ -173,6 +207,7 @@ def _convert_with(
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        **hidden_popen_kwargs(),
     )
     errors: list[bytes] = []
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from texter.audio import convert_to_wav, probe_duration
+from texter.audio import convert_to_wav, probe_duration, speech_samples
 from texter.languages import LANGUAGES
 
 
@@ -38,3 +38,13 @@ def test_conversion_makes_16k_mono_wav(tmp_path: Path):
     duration = probe_duration(source)
     assert duration is not None
     assert duration == pytest.approx(1.0, abs=0.1)
+
+
+def test_speech_samples_are_ready_for_recognition(tmp_path: Path):
+    source = tmp_path / "voice.wav"
+    _write_wav(source, rate=16000, channels=1)
+    samples = speech_samples(source)
+    assert samples.dtype.name == "float32"
+    assert samples.ndim == 1
+    assert len(samples) == 16000
+    assert abs(float(samples[0]) - (1200 / 32768.0)) < 1e-6

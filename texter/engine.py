@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from texter.audio import AudioError
+from texter.audio import AudioError, speech_samples
 from texter.formatting import Segment
 from texter.model_dat import materialize_default_model
 from texter.models import DEFAULT_MODEL
@@ -386,17 +386,18 @@ class Transcriber:
         )
 
     def _run_decoder(self, model, pipeline, wav_path: Path, batched: dict, sequential: dict, report):
+        samples = speech_samples(wav_path)
         if pipeline is not None:
             try:
                 return _with_chunk_progress(
-                    lambda: pipeline.transcribe(str(wav_path), **_accepted(pipeline.transcribe, batched)),
+                    lambda: pipeline.transcribe(samples, **_accepted(pipeline.transcribe, batched)),
                     report,
                 )
             except ValueError:
                 raise
             except Exception:
                 log.exception("batched recognition failed, continuing one chunk at a time")
-        return model.transcribe(str(wav_path), **_accepted(model.transcribe, sequential))
+        return model.transcribe(samples, **_accepted(model.transcribe, sequential))
 
     def _load(
         self,

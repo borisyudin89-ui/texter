@@ -23,6 +23,7 @@ hiddenimports = [
     "texter.languages",
     "texter.models",
     "texter.macos_launch",
+    "texter.windows_launch",
 ]
 
 for package in (
@@ -105,8 +106,8 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "TEXTER Studio Pro",
             "CFBundleDisplayName": "TEXTER Studio Pro",
-            "CFBundleShortVersionString": "1.0.3",
-            "CFBundleVersion": "1.0.3",
+            "CFBundleShortVersionString": "1.0.4",
+            "CFBundleVersion": "1.0.4",
             "NSHighResolutionCapable": True,
         },
     )
