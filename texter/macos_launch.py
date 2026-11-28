@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import stat
 import sys
 
 _held_pipe: int | None = None
@@ -28,28 +27,31 @@ def tk_would_open_console(
     return stdin_is_nullish and not has_startup_script
 
 
-def detach_null_stdin() -> None:
-    """Point stdin at a pipe when it is /dev/null, so Tk skips the console."""
+def should_replace_stdin(platform: str, isatty: bool) -> bool:
+    """A Mac app opened from Finder has no terminal. Tk then builds a console and aborts.
+
+    The Intel crash is that console. Replacing every non-terminal stdin avoids
+    depending on the device's block count, which can disagree with Tk's check.
+    """
+    return platform == "darwin" and not isatty
+
+
+def detach_null_stdin() -> bool:
+    """Point a non-terminal stdin at a pipe, so Tk skips the console. Returns True if replaced."""
     global _held_pipe
     if sys.platform != "darwin":
-        return
+        return False
     os.environ.pop("TK_CONSOLE", None)
     try:
         isatty = os.isatty(0)
-        st = os.fstat(0)
-        stat_ok = True
-        is_char = stat.S_ISCHR(st.st_mode)
-        blocks = int(getattr(st, "st_blocks", 0))
     except OSError:
         isatty = False
-        stat_ok = False
-        is_char = False
-        blocks = 0
-    if not tk_would_open_console(isatty, stat_ok, is_char, blocks, tk_console=False, has_startup_script=False):
-        return
+    if not should_replace_stdin(sys.platform, isatty):
+        return False
     read_fd, write_fd = os.pipe()
     try:
         os.dup2(read_fd, 0)
     finally:
         os.close(read_fd)
     _held_pipe = write_fd
+    return True

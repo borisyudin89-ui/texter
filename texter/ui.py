@@ -220,11 +220,23 @@ class TexterApp(*_bases()):
         self._build()
         self._apply_window_icon()
         self._enable_drop()
+        if sys.platform == "darwin":
+            self._install_edit_menu()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.bind("<Control-o>", self._browse_event)
         self.bind("<Command-o>", self._browse_event)
         if self._preload:
             self.after(120, self._preload_selected)
+
+    def _install_edit_menu(self) -> None:
+        bar = tk.Menu(self)
+        edit = tk.Menu(bar, name="edit", tearoff=0)
+        bar.add_cascade(label="Правка", menu=edit)
+        edit.add_command(label="Вырезать", command=lambda: self.output.perform("cut"))
+        edit.add_command(label="Копировать", command=lambda: self.output.perform("copy"))
+        edit.add_command(label="Вставить", command=lambda: self.output.perform("paste"))
+        edit.add_command(label="Выделить всё", command=lambda: self.output.perform("select"))
+        self.tk.call(self._w, "configure", "-menu", bar)
 
     def _menu(self, parent, values: list[str], width: int, command) -> ctk.CTkOptionMenu:
         return ctk.CTkOptionMenu(
